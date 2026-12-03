@@ -26,3 +26,8 @@ dependencyResolutionManagement {
 rootProject.name = "ynfo"
 
 include(":domain")
+include(":device-api")
+include(":device-jvm")
+include(":device-desktop")
+include(":device-android")
+include(":device-ios")

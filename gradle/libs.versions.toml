@@ -1,18 +1,35 @@
 [versions]
 kotlin = "2.5.0"
 agp = "9.5.3"
+coroutines = "1.11.0"
 serialization-json = "1.13.0"
 tomlkt = "0.5.0"
+yubikit = "3.4.0"
 compile-sdk-base = "37"
 compile-sdk-minor = "2"
 min-sdk = "28"
+jvm-toolchain = "21"
 
 [libraries]
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization-json" }
 tomlkt = { module = "net.peanuuutz.tomlkt:tomlkt", version.ref = "tomlkt" }
+
+yubikit-core = { module = "com.yubico.yubikit:core", version.ref = "yubikit" }
+yubikit-management = { module = "com.yubico.yubikit:management", version.ref = "yubikit" }
+yubikit-oath = { module = "com.yubico.yubikit:oath", version.ref = "yubikit" }
+yubikit-openpgp = { module = "com.yubico.yubikit:openpgp", version.ref = "yubikit" }
+yubikit-piv = { module = "com.yubico.yubikit:piv", version.ref = "yubikit" }
+yubikit-fido = { module = "com.yubico.yubikit:fido", version.ref = "yubikit" }
+yubikit-support = { module = "com.yubico.yubikit:support", version.ref = "yubikit" }
+yubikit-yubiotp = { module = "com.yubico.yubikit:yubiotp", version.ref = "yubikit" }
+yubikit-android = { module = "com.yubico.yubikit:android", version.ref = "yubikit" }
+yubikit-desktop = { module = "com.yubico.yubikit:desktop", version.ref = "yubikit" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
