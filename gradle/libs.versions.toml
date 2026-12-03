@@ -1,0 +1,8 @@
+# Version catalog. Entries are added as modules start needing them;
+# each definition lands in the commit that first consumes it.
+
+[versions]
+
+[libraries]
+
+[plugins]
