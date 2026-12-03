@@ -1,0 +1,53 @@
+name: ynfo-iOS
+options:
+  bundleIdPrefix: dev.adamve
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+packages:
+  YubiKit:
+    url: https://github.com/Yubico/yubikit-swift
+    exactVersion: 1.5.0
+targets:
+  ynfo:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Resources
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: ynfo
+        # From gradle/libs.versions.toml (ynfo-app) via YNFO_VERSION env;
+        # scripts/build-ios.sh and CI export it before xcodegen runs.
+        CFBundleShortVersionString: $YNFO_VERSION
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        NFCReaderUsageDescription: Read security keys over NFC.
+        com.apple.developer.nfc.readersession.iso7816.select-identifiers:
+          - A00000052721010000
+          - A000000304721200000000
+          - D2760000850101
+    entitlements:
+      path: Resources/ynfo.entitlements
+    dependencies:
+      - package: YubiKit
+    preBuildScripts:
+      - name: Build KMP framework
+        script: |
+          cd "$SRCROOT/.."
+          if [ "$PLATFORM_NAME" = "iphonesimulator" ]; then
+            ./gradlew :app:linkDebugFrameworkIosSimulatorArm64
+          else
+            ./gradlew :app:linkDebugFrameworkIosArm64
+          fi
+        showEnvVarsInLog: false
+    settings:
+      base:
+        FRAMEWORK_SEARCH_PATHS:
+          - $(SRCROOT)/../app/build/bin/iosArm64/debugFramework
+          - $(SRCROOT)/../app/build/bin/iosSimulatorArm64/debugFramework
+        OTHER_LDFLAGS: -framework YnfoKit
