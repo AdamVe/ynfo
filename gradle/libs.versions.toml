@@ -14,9 +14,12 @@ tomlkt = "0.5.0"
 yubikit = "3.4.0"
 slf4j = "2.0.20"
 jb-lifecycle = "2.11.0"
+activity-compose = "1.13.0"
+androidx-core = "1.19.1"
 compile-sdk-base = "37"
 compile-sdk-minor = "2"
 min-sdk = "28"
+target-sdk = "37"
 jvm-toolchain = "21"
 
 [libraries]
@@ -47,6 +50,10 @@ yubikit-yubiotp = { module = "com.yubico.yubikit:yubiotp", version.ref = "yubiki
 yubikit-android = { module = "com.yubico.yubikit:android", version.ref = "yubikit" }
 yubikit-desktop = { module = "com.yubico.yubikit:desktop", version.ref = "yubikit" }
 slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
+
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
@@ -55,5 +62,6 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
