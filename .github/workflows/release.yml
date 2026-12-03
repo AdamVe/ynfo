@@ -1,0 +1,126 @@
+name: Release artifacts
+
+# Default read-only token; the release job widens to write below.
+permissions:
+  contents: read
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  # Linux only.
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install packaging tools (rpmbuild for .rpm)
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Package installer for current OS
+        run: ./gradlew :desktopApp:packageDistributionForCurrentOS
+      - name: Show jpackage logs on failure
+        if: failure()
+        run: |
+          echo '::group::jpackage args'
+          cat desktopApp/build/compose/tmp/*.args.txt 2>/dev/null || true
+          echo '::endgroup::'
+          for f in $(find desktopApp/build/compose/logs -type f -name '*.txt' 2>/dev/null); do
+            echo "::group::$(basename "$f")"
+            cat "$f"
+            echo '::endgroup::'
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: jpackage-logs-linux-x64
+          path: desktopApp/build/compose/logs/**
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-linux-x64
+          # Only the finished packages, not the exploded app-image tree
+          # under binaries/main/app that would flood the Release with files.
+          path: |
+            desktopApp/build/compose/binaries/main/deb/*
+            desktopApp/build/compose/binaries/main/rpm/*
+          if-no-files-found: error
+
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Build AppImage (linuxdeploy)
+        run: scripts/build-appimage.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-appimage
+          path: desktopApp/build/compose/binaries/main/appimage/*.AppImage
+          if-no-files-found: error
+
+  flatpak:
+    runs-on: ubuntu-latest
+    # First flights: packaging issues here must not block the other platforms.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install flatpak tooling
+        run: sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder imagemagick
+      - name: Add Flathub remote
+        run: flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Install freedesktop runtime and SDK
+        run: flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+      - name: Build flatpak bundle
+        run: |
+          ./gradlew :desktopApp:createDistributable
+          STAGE=_flatpak-stage
+          mkdir -p "$STAGE"
+          cp flatpak/dev.adamve.ynfo.yaml "$STAGE/"
+          cp linux/ynfo.desktop "$STAGE/ynfo.desktop"
+          find desktopApp/build/compose/default-resources -name 'default-icon-linux.png' | head -1 | xargs -I{} cp {} "$STAGE/icon.png"
+          # flatpak-validate-icon rejects hicolor PNGs above 512px; the jpackage
+          # default icon is 1024px, so downscale to the declared 256x256 slot.
+          convert "$STAGE/icon.png" -resize 256x256 "$STAGE/icon.png" 2>/dev/null \
+            || magick "$STAGE/icon.png" -resize 256x256 "$STAGE/icon.png"
+          cp -r desktopApp/build/compose/binaries/main/app/ynfo "$STAGE/app"
+          flatpak-builder --user --force-clean --repo=_flatpak-repo _flatpak-build "$STAGE/dev.adamve.ynfo.yaml"
+          mkdir -p desktopApp/build/compose/binaries/main/flatpak
+          flatpak build-bundle _flatpak-repo \
+            desktopApp/build/compose/binaries/main/flatpak/ynfo.flatpak dev.adamve.ynfo
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-flatpak
+          path: desktopApp/build/compose/binaries/main/flatpak/*.flatpak
+          if-no-files-found: error
+
+  release:
+    needs: [desktop, appimage, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Attach all platform installers to the Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          draft: true
+          files: artifacts/**
+          generate_release_notes: true

@@ -1,0 +1,30 @@
+name: Release platform - iOS
+
+# Placeholder so the manual button exists next to Windows/macOS. Nothing
+# is produced yet: real packaging needs a macOS runner with Xcode plus
+# signing certs/profiles stored as repository secrets. When wired, point
+# the job at the macOS runner and build the app.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to attach to (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      # Doubles as validation that the tag exists.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.release_tag }}
+      - name: iOS packaging is not wired yet
+        run: |
+          echo "Tag ${{ inputs.release_tag }} checked out - nothing to build yet."
+          echo "Future work: macOS runner + Xcode archive + signing secrets."

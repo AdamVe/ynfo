@@ -1,0 +1,37 @@
+# Weekly dependency updates.
+#
+# Known gap: iosApp/project.yml pins yubikit-swift via XcodeGen, which
+# Dependabot cannot parse - watch https://github.com/Yubico/yubikit-swift/releases.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Version-locked to each other; must land together.
+      kotlin-toolchain:
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+          - "com.android*"
+      kotlinx:
+        patterns:
+          - "org.jetbrains.kotlinx:*"
+      koin:
+        patterns:
+          - "io.insert-koin:*"
+      androidx:
+        patterns:
+          - "androidx.*:*"
+      yubikit:
+        patterns:
+          - "com.yubico.yubikit:*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
