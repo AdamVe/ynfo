@@ -1,8 +1,18 @@
-# Version catalog. Entries are added as modules start needing them;
-# each definition lands in the commit that first consumes it.
-
 [versions]
+kotlin = "2.5.0"
+agp = "9.5.3"
+serialization-json = "1.13.0"
+tomlkt = "0.5.0"
+compile-sdk-base = "37"
+compile-sdk-minor = "2"
+min-sdk = "28"
 
 [libraries]
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization-json" }
+tomlkt = { module = "net.peanuuutz.tomlkt:tomlkt", version.ref = "tomlkt" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
