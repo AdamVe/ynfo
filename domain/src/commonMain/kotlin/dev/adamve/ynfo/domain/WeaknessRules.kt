@@ -25,8 +25,8 @@ data class WeaknessRules(
      */
     val probeDefaultPin: Boolean = false,
     /**
-     * RSA moduli (in bits) considered weak - exact sizes, toggled like [weakCurves].
-     * Unusual sizes are only flagged when listed.
+     * RSA moduli (in bits) considered weak - exact sizes, toggled like [weakCurves];
+     * see [RsaCatalog] for the offered set. Unusual sizes are only flagged when listed.
      */
     val weakRsaBits: List<Int> = listOf(1024, 2048),
     /** Canonical curve/scheme names considered weak (case-insensitive); see [AlgoCatalog]. */

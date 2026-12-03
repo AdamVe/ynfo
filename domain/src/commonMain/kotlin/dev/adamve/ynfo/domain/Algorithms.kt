@@ -40,6 +40,27 @@ object AlgoCatalog {
     fun grouped(options: List<AlgoOption>): Map<String, List<AlgoOption>> = options.groupBy { it.group }
 }
 
+/** Standard RSA moduli offered as toggles in the settings UI. */
+object RsaCatalog {
+    val sizes: List<Int> = listOf(1024, 2048, 3072, 4096)
+}
+
+/** Membership check matching [WeaknessRules.isAlgoWeak]'s RSA branch. */
+fun WeaknessRules.isRsaSelected(bits: Int): Boolean = bits in weakRsaBits
+
+/** Adds or removes an RSA modulus size from [WeaknessRules.weakRsaBits]. */
+fun WeaknessRules.toggleRsa(bits: Int): WeaknessRules =
+    copy(
+        weakRsaBits =
+            if (bits in
+                weakRsaBits
+            ) {
+                weakRsaBits - bits
+            } else {
+                weakRsaBits + bits
+            },
+    )
+
 /** Membership check matching [WeaknessRules.isCurveWeak]'s case-insensitive semantics. */
 fun WeaknessRules.isAlgoSelected(option: AlgoOption): Boolean =
     weakCurves.any { current -> option.allNames.any { it.equals(current, ignoreCase = true) } }
