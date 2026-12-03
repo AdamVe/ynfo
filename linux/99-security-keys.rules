@@ -1,0 +1,8 @@
+# Optional udev rule so non-root users may talk to security keys over USB on Linux.
+# Install (you run this, not the agent):
+#   sudo cp linux/99-security-keys.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# Keys by Yubico
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1050", MODE="0666", GROUP="plugdev"
+
+# Other vendors: add their idVendor below

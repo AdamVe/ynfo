@@ -1,0 +1,37 @@
+app-id: dev.adamve.ynfo
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: ynfo
+finish-args:
+  # Compose/Skiko UI
+  - --share=ipc
+  # JVM/AWT requires an X11 display even on Wayland hosts (XWayland);
+  # fallback-x11 would withhold it whenever Wayland exists -> HeadlessException.
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  # Raw USB access to the security key HID interfaces (usb4java/libusb).
+  # NFC via the system pcscd is NOT available inside the sandbox.
+  - --device=all
+  # Weakness rules live in ~/.config/ynfo/rules.toml
+  - --filesystem=xdg-config/ynfo:create
+modules:
+  - name: ynfo
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/opt /app/bin
+      - cp -r app /app/opt/ynfo
+      - ln -sf /app/opt/ynfo/bin/ynfo /app/bin/ynfo
+      - install -Dm644 ynfo.desktop /app/share/applications/dev.adamve.ynfo.desktop
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/dev.adamve.ynfo.png
+    sources:
+      - type: dir
+        # Without dest, dir sources unpack into the build root instead of
+        # an `app` directory the build-commands below expect.
+        dest: app
+        path: app
+      - type: file
+        path: ynfo.desktop
+      - type: file
+        path: icon.png

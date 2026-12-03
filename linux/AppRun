@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# AppImage entry point for ynfo.
+#
+# The AppImage runtime exports APPDIR=<mount>, and the jpackage launcher
+# binary honours APPDIR too but with different semantics, which makes it look
+# for the bundled JVM in the wrong place ("could not open .../usr/lib/jvm.cfg").
+# Clearing it makes the launcher locate itself via /proc/self/exe instead,
+# which resolves the correct usr/bin + usr/lib/runtime layout. LD_LIBRARY_PATH
+# is cleared defensively: libjli derives the Java home from it when set.
+self="$(readlink -f "${0}")"
+here="$(dirname "${self}")"
+unset APPDIR LD_LIBRARY_PATH
+exec "${here}/usr/bin/ynfo" "$@"
