@@ -5,7 +5,8 @@ permissions:
 
 on:
   push:
-    branches: [main]
+    # temporary: spike validation, drop before PR
+    branches: [main, adamve/spike/nucleus]
   pull_request:
 
 concurrency:
