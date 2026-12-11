@@ -67,11 +67,28 @@ stay in `desktopApp`.
    node via setup-node.
 2. Output dirs are capitalized (`binaries/main/AppImage`, `/Flatpak`) —
    release workflow globs must match.
-3. Flatpak sandbox vs USB: our manifest needed `--device=all` for YubiKey
-   HID. Need to audit the *generated* manifest's finish-args (their DSL has
-   sandbox options) before trusting it for a device-access app.
+3. **Generated Flatpak manifest is wrong for a device-access app**
+   (verified by installing the produced bundle): Context has only
+   `shared=ipc; sockets=x11;wayland;pulseaudio; devices=dri;` — no USB/PCSC
+   access, so the YubiKey would be invisible. It also ships app id
+   `com.app.ynfo` (Nucleus default; must be set to `dev.adamve.ynfo`),
+   runtime 23.08, and bases the container on
+   `org.electronjs.Electron2.BaseApp` with an `electron-wrapper` command
+   (electron-builder's Flatpak target; the JVM app inside is untouched).
+   Before adopting their Flatpak task, confirm the DSL can inject custom
+   finish-args + app id; otherwise keep our hand-written manifest next to
+   their other formats — they coexist fine.
 4. Still ours to maintain regardless: udev rule (`linux/99-yubico.rules`),
    pcscd expectations, JNA/hid4java stay JVM-mode (no GraalVM pass attempted).
+
+## GraalVM follow-up (later session)
+
+`graalvm { isEnabled = true }` + `packageGraalvmDeb`: native-image compilation
+**succeeded** — hid4java/JNA survived closed-world analysis at build time.
+The task failed only on electron-builder demanding an author email in the
+generated package.json (config nit). Unpacked graalvm-app: 133 MB vs 152 MB
+JVM (skiko dominates both; the win is startup, not size). Runtime behavior
+with HID under native image remains untested.
 
 ## Why adopt
 
