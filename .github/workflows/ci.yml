@@ -21,11 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: ktlint
+      - name: pre-commit (same hooks developers run locally)
         run: |
-          curl -sSfL -o /tmp/ktlint https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint
-          chmod +x /tmp/ktlint
-          /tmp/ktlint "**/*.kt" --reporter=plain
+          command -v pre-commit >/dev/null || pipx install pre-commit
+          pre-commit run --all-files
 
   test-and-assemble:
     runs-on: ubuntu-latest
@@ -46,3 +45,28 @@ jobs:
         with:
           name: android-debug-apk
           path: androidApp/build/outputs/apk/debug/*.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Compile & link Kotlin/Native iOS framework
+        run: ./gradlew :app:linkDebugFrameworkIosSimulatorArm64
+      - name: Build iOS app (XcodeGen + xcodebuild)
+        continue-on-error: true # Swift bridge API drift tracked separately
+        run: |
+          brew install xcodegen
+          cd iosApp
+          xcodegen generate
+          xcodebuild -project ynfo-iOS.xcodeproj -scheme ynfo \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+
+  installers:
+    # Branch installers for manual testing - download from this run's page.
+    uses: ./.github/workflows/build-desktop-installers.yml

@@ -92,7 +92,8 @@ jobs:
           mkdir -p "$STAGE"
           cp flatpak/dev.adamve.ynfo.yaml "$STAGE/"
           cp linux/ynfo.desktop "$STAGE/ynfo.desktop"
-          find desktopApp/build/compose/default-resources -name 'default-icon-linux.png' | head -1 | xargs -I{} cp {} "$STAGE/icon.png"
+          find desktopApp/build/compose/default-resources -name 'default-icon-linux.png' |
+            head -1 | xargs -I{} cp {} "$STAGE/icon.png"
           # flatpak-validate-icon rejects hicolor PNGs above 512px; the jpackage
           # default icon is 1024px, so downscale to the declared 256x256 slot.
           convert "$STAGE/icon.png" -resize 256x256 "$STAGE/icon.png" 2>/dev/null \
@@ -108,8 +109,12 @@ jobs:
           path: desktopApp/build/compose/binaries/main/flatpak/*.flatpak
           if-no-files-found: error
 
+  installers:
+    # Shared with CI - one packaging definition, both flows.
+    uses: ./.github/workflows/build-desktop-installers.yml
+
   release:
-    needs: [desktop, appimage, flatpak]
+    needs: [desktop, appimage, flatpak, installers]
     runs-on: ubuntu-latest
     permissions:
       contents: write

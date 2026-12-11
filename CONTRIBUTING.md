@@ -24,12 +24,17 @@ The Flatpak manifest is `flatpak/dev.adamve.ynfo.yaml`, built in CI.
 
 ```bash
 ./gradlew :domain:jvmTest :device-jvm:test :androidApp:testDebugUnitTest
-./gradlew ktlintCheck
+pre-commit run --all-files    # ktlint + yamllint
 ```
 
-CI ([`ci.yml`](.github/workflows/ci.yml)) runs ktlint, unit tests and
-desktop/Android assembles on PRs and links the iOS framework on macOS
-runners. The iOS job is non-blocking until the Swift bridge is verified on
+One-time setup: `pip install pre-commit && pre-commit install` (or
+`brew install pre-commit`) so the hooks run on every commit.
+
+CI ([`ci.yml`](.github/workflows/ci.yml)) runs the same pre-commit hooks,
+plus unit tests and desktop/Android assembles, on pushes to main and PRs.
+macOS/Windows installers and the iOS compile check run on those events
+too; within the iOS job the Kotlin/Native link is blocking while the
+xcodebuild half stays best-effort until the Swift bridge is verified on
 real hardware.
 
 ## Releasing
@@ -44,8 +49,9 @@ the next development version (e.g. `1.0.0-dev.0`). To cut a release:
    a dated `[X.Y.Z]` heading and add a fresh empty `[Unreleased]`.
 4. Commit `chore(release): X.Y.Z`, sign-tag it `vX.Y.Z` and push the tag —
    that triggers [`release.yml`](.github/workflows/release.yml), which
-   attaches `.deb`/`.rpm`, an AppImage and a Flatpak bundle to a GitHub
-   Release. Other platforms are built locally from source (see the README).
+   builds and attaches all platform installers (`.deb`/`.rpm`, AppImage,
+   Flatpak, DMG, MSI) to a draft GitHub Release. Review the draft, then
+   publish it.
 5. Merge the release branch back to `main`.
 
 Installer formats receive the numeric base of the version only — jpackage
