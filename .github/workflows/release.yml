@@ -22,8 +22,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Install packaging tools (rpmbuild for .rpm)
         run: sudo apt-get update && sudo apt-get install -y rpm
-      - name: Package installer for current OS
-        run: ./gradlew :desktopApp:packageDistributionForCurrentOS
+      - name: Package Linux installers (Nucleus)
+        run: ./gradlew :desktopApp:packageDeb :desktopApp:packageRpm
       - name: Show jpackage logs on failure
         if: failure()
         run: |
@@ -60,12 +60,17 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - name: Build AppImage (linuxdeploy)
-        run: scripts/build-appimage.sh
+      # Nucleus provisions its own Node for electron-builder but invokes npm
+      # without it on PATH (upstream bug); a runner-level node satisfies it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Build AppImage (Nucleus)
+        run: ./gradlew :desktopApp:packageAppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-appimage
-          path: desktopApp/build/compose/binaries/main/appimage/*.AppImage
+          path: desktopApp/build/compose/binaries/main/AppImage/*.AppImage
           if-no-files-found: error
 
   flatpak:
@@ -85,24 +90,12 @@ jobs:
         run: flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Install freedesktop runtime and SDK
         run: flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
-      - name: Build flatpak bundle
-        run: |
-          ./gradlew :desktopApp:createDistributable
-          STAGE=_flatpak-stage
-          mkdir -p "$STAGE"
-          cp flatpak/dev.adamve.ynfo.yaml "$STAGE/"
-          cp linux/ynfo.desktop "$STAGE/ynfo.desktop"
-          find desktopApp/build/compose/default-resources -name 'default-icon-linux.png' |
-            head -1 | xargs -I{} cp {} "$STAGE/icon.png"
-          # flatpak-validate-icon rejects hicolor PNGs above 512px; the jpackage
-          # default icon is 1024px, so downscale to the declared 256x256 slot.
-          convert "$STAGE/icon.png" -resize 256x256 "$STAGE/icon.png" 2>/dev/null \
-            || magick "$STAGE/icon.png" -resize 256x256 "$STAGE/icon.png"
-          cp -r desktopApp/build/compose/binaries/main/app/ynfo "$STAGE/app"
-          flatpak-builder --user --force-clean --repo=_flatpak-repo _flatpak-build "$STAGE/dev.adamve.ynfo.yaml"
-          mkdir -p desktopApp/build/compose/binaries/main/flatpak
-          flatpak build-bundle _flatpak-repo \
-            desktopApp/build/compose/binaries/main/flatpak/ynfo.flatpak dev.adamve.ynfo
+      # Known gap (docs/nucleus-spike.md, issue 3): the generated manifest has
+      # no USB/PCSC finish-args and ships the default com.app.ynfo id, so this
+      # bundle cannot see a security key yet. Adopted anyway on the spike
+      # branch to exercise the task; revisit before any real release.
+      - name: Build flatpak bundle (Nucleus)
+        run: ./gradlew :desktopApp:packageFlatpak
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-flatpak
@@ -115,6 +108,8 @@ jobs:
 
   release:
     needs: [desktop, appimage, flatpak, installers]
+    # Branch dispatches produce artifacts only; attach to a Release on tags.
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
