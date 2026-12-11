@@ -1,0 +1,10 @@
+extends: default
+
+rules:
+  document-start: disable      # GitHub Actions convention: no --- header
+  truthy:
+    check-keys: false          # `on:` is a YAML 1.1 boolean gotcha
+  line-length:
+    max: 120                   # SHA-pinned action lines need headroom
+  comments:
+    min-spaces-from-content: 1 # repo style: one space before #
