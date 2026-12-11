@@ -2,7 +2,7 @@
 # Single source of truth for the app version (semver). Release branches flip
 # e.g. 1.0.0-dev.0 -> 1.0.0 when cutting a release; installer formats get the
 # numeric base only (jpackage/rpm reject qualifiers).
-ynfo-app = "1.0.0-dev.0"
+ynfo-app = "1.0.0"
 kotlin = "2.5.0"
 agp = "9.5.3"
 compose-multiplatform = "1.13.0"
